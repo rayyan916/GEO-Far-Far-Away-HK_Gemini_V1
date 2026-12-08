@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>緣路山旮旯 — 香港戀愛模擬遊戲</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- 1. 遊戲封面 -->
+  <section id="screen-cover" class="screen active">
+    <div class="cover-bg" style="background-image:url('assets/cover.jpg');"></div>
+    <div class="cover-overlay"></div>
+    <div class="cover-content manga-card">
+      <div class="game-subtitle">SENTIMENTAL HONG KONG DATING SIM</div>
+      <h1 class="game-title">緣路山旮旯</h1>
+      <p style="font-size:0.94rem;line-height:1.65;color:#4e4366;margin:0 0 12px;">
+        由<strong>炮台山</strong>出發，體驗 12 種香港職業日常。<br>
+        11 月 1 日至翌年 2 月 14 日，跨越<strong>將軍澳、元朗、長洲</strong>的距離，<br>
+        選乘港鐵、巴士、的士與渡輪準時赴約，在情人節譜寫屬於你的戀愛結局！
+      </p>
+      <div class="cover-heroines-strip">
+        <img src="assets/girl_ching.jpg" alt="林知晴" class="cover-mini-avatar" title="林知晴・將軍澳">
+        <img src="assets/girl_yannes.jpg" alt="蘇雅妍" class="cover-mini-avatar" title="蘇雅妍・元朗">
+        <img src="assets/girl_sum.jpg" alt="陳海澄" class="cover-mini-avatar" title="陳海澄・長洲">
+      </div>
+      <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:10px;">
+        <button id="btn-cover-start" class="manga-btn manga-btn-primary" style="font-size:1.05rem;padding:11px 24px;">🌸 開始新遊戲</button>
+        <button id="btn-cover-load" class="manga-btn manga-btn-harbour" style="font-size:1.05rem;padding:11px 22px;">📂 讀取進度</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 職業選擇畫面 -->
+  <section id="screen-job" class="screen">
+    <div class="manga-card" style="padding:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2 style="margin:0;font-size:1.35rem;font-weight:900;">💼 選擇你的香港職業（居住地：炮台山）</h2>
+          <p style="margin:4px 0 0;font-size:0.86rem;color:#4e4366;">不同職業擁有不同的工時、日薪、休假日與疲勞消耗，直接影響約會與交通策略。</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-job-back" class="manga-btn">⬅ 返回封面</button>
+          <button id="btn-job-random" class="manga-btn manga-btn-sunset">🎲 隨機抽取職業</button>
+          <button id="btn-start-with-job" class="manga-btn manga-btn-primary" disabled>🚀 確認出發</button>
+        </div>
+      </div>
+      <div id="job-grid" class="job-grid"></div>
+    </div>
+  </section>
+
+  <!-- 3. 主遊戲畫面 -->
+  <section id="screen-main" class="screen">
+    <header class="top-hud">
+      <div class="hud-inner">
+        <div class="hud-group">
+          <span id="hud-date" class="stat-pill">📅 11月1日 (週六)</span>
+          <span id="hud-time" class="stat-pill">⏰ 07:00</span>
+          <span id="hud-job" class="stat-pill">💼 職業</span>
+          <span id="hud-money" class="stat-pill">💰 HK$0</span>
+          <span class="stat-pill" title="疲勞度過高會影響工作收入">
+            😮‍💨 疲勞
+            <span class="fatigue-bar-wrap"><span id="hud-fatigue-fill" class="fatigue-bar-fill" style="width:10%;"></span></span>
+            <span id="hud-fatigue-text">10%</span>
+          </span>
+        </div>
+
+        <div class="hud-group">
+          <button id="btn-pause-toggle" class="manga-btn" style="padding:5px 10px;font-size:0.8rem;">⏸ 暫停</button>
+          <button id="btn-spd-1" class="manga-btn" style="padding:5px 8px;font-size:0.78rem;">1x</button>
+          <button id="btn-spd-2" class="manga-btn" style="padding:5px 8px;font-size:0.78rem;">2x</button>
+          <button id="btn-spd-5" class="manga-btn" style="padding:5px 8px;font-size:0.78rem;">5x</button>
+          <button id="btn-spd-10" class="manga-btn" style="padding:5px 8px;font-size:0.78rem;">10x</button>
+          <button id="btn-skip-work" class="manga-btn manga-btn-sunset" style="padding:5px 10px;font-size:0.8rem;">⏩ 跳過上班</button>
+          <button id="btn-sound-toggle" class="manga-btn" style="padding:5px 9px;font-size:0.8rem;">🔊 音效</button>
+          <button id="btn-save-menu" class="manga-btn manga-btn-dark" style="padding:5px 10px;font-size:0.8rem;">💾 存檔</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <!-- 左欄：香港互動地圖（致敬《青澀寶貝》） -->
+      <div class="manga-card map-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:2px solid #241b35;background:#fff9f2;">
+          <div style="font-weight:900;font-size:0.95rem;">🗺️ 香港約會地圖（炮台山 ⇄ 將軍澳・元朗・長洲）</div>
+          <button id="btn-map-reset" class="manga-btn" style="padding:4px 9px;font-size:0.76rem;">🎯 全景</button>
+        </div>
+        <div id="hk-map"></div>
+        <div style="padding:10px 14px;font-size:0.8rem;color:#4e4366;border-top:2px solid #241b35;background:#fff;">
+          點擊地圖標記可查看各區資訊；出發赴約及送女生回家時，地圖會即時顯示交通路線與移動動畫。
+        </div>
+      </div>
+
+      <!-- 右欄：日程、短訊、禮物、角色檔案 -->
+      <div class="manga-card" style="overflow:hidden;">
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-tab="schedule">📅 日程</button>
+          <button class="tab-btn" data-tab="sms">💬 短訊</button>
+          <button class="tab-btn" data-tab="shop">🎁 商店</button>
+          <button class="tab-btn" data-tab="girls">❤️ 女生</button>
+        </div>
+        <div id="tab-content-box" class="tab-content-box"></div>
+      </div>
+    </main>
+  </section>
+
+  <!-- 4. 情人節結局畫面 -->
+  <section id="screen-ending" class="screen" style="align-items:center;justify-content:center;padding:20px;">
+    <div id="ending-card" class="manga-card" style="max-width:640px;width:100%;padding:24px;text-align:center;"></div>
+  </section>
+
+  <!-- 視覺小說 / 婚禮 / 交通 / 存檔 共用彈窗 -->
+  <div id="vn-backdrop" class="modal-backdrop">
+    <div id="vn-modal-body" class="vn-modal"></div>
+  </div>
+
+  <!-- 提示氣泡 -->
+  <div id="toast-container"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
